@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sorteador de Números</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#7c3aed;--muted:#94a3b8;--success:#16a34a;--glass: rgba(255,255,255,0.04)}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#071025 0%,#071a2a 100%);color:#e6eef8;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px}
+    .wrap{width:100%;max-width:920px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:20px}
+    .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#2dd4bf);display:flex;align-items:center;justify-content:center;font-weight:700;color:#021024;box-shadow:0 6px 18px rgba(0,0,0,0.6)}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:1fr 360px;gap:20px}
+    .card{background:linear-gradient(180deg,var(--card), rgba(11,18,32,0.85));padding:18px;border-radius:12px;box-shadow:0 6px 24px rgba(2,6,23,0.6);}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px}
+    .row{display:flex;gap:12px;align-items:center}
+    input[type=number], select{width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:transparent;color:inherit;font-size:15px}
+    .controls{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+    button{background:var(--accent);color:white;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .small{padding:8px 10px;font-size:13px}
+    .result-area{display:flex;flex-direction:column;gap:12px}
+    .numbers{display:flex;flex-wrap:wrap;gap:10px}
+    .num{min-width:56px;height:56px;border-radius:10px;background:var(--glass);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;border:1px solid rgba(255,255,255,0.04)}
+    .num.highlight{background:linear-gradient(90deg,#fde047,#fb923c);color:#021024;transform:scale(1.06);box-shadow:0 6px 20px rgba(251,146,60,0.18)}
+    .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .history-list{max-height:320px;overflow:auto;padding-right:6px}
+    .history-item{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;margin-bottom:8px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+    footer{margin-top:14px;color:var(--muted);font-size:13px;text-align:center}
+    @media(max-width:880px){.grid{grid-template-columns:1fr;}.logo{width:48px;height:48px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">S</div>
+      <div>
+        <h1>Sorteador de Números</h1>
+        <p class="lead">Gere números aleatórios para sorteios com opções de range, quantidade, única/duplicada e histórico.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <form id="sorteioForm" onsubmit="return false;">
+          <label for="min">Valor mínimo</label>
+          <input id="min" type="number" value="1" required>
+
+          <label for="max" style="margin-top:12px">Valor máximo</label>
+          <input id="max" type="number" value="100" required>
+
+          <div style="display:flex;gap:12px;margin-top:12px">
+            <div style="flex:1">
+              <label for="count">Quantidade de números</label>
+              <input id="count" type="number" value="5" min="1" required>
+            </div>
+
+            <div style="width:140px">
+              <label for="format">Formato</label>
+              <select id="format">
+                <option value="number">Número simples</option>
+                <option value="padded">Com zero à esquerda (ex: 01)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:12px;margin-top:12px">
+            <input id="unique" type="checkbox" checked>
+            <label for="unique">Números únicos (sem repetição)</label>
+          </div>
+
+          <div class="controls">
+            <button id="drawBtn" class="small">Sortear</button>
+            <button id="slowBtn" class="small ghost" type="button">Sorteio Devagar</button>
+            <button id="quickBtn" class="small ghost" type="button">Sortear rápido</button>
+            <button id="copyBtn" class="small ghost" type="button">Copiar</button>
+            <button id="csvBtn" class="small ghost" type="button">Exportar CSV</button>
+            <button id="clearBtn" class="small ghost" type="button">Limpar histórico</button>
+          </div>
+        </form>
+
+        <div class="result-area" style="margin-top:16px">
+          <div class="meta">
+            <div style="font-size:13px;color:var(--muted)"><strong>Resultado</strong></div>
+            <div id="timestamp" style="margin-left:auto;color:var(--muted);font-size:12px"></div>
+          </div>
+          <div class="numbers" id="numbers"></div>
+        </div>
+      </div>
+
+      <aside class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div style="font-weight:700">Histórico</div>
+          <div style="font-size:13px;color:var(--muted)">Últimos 50 sorteios</div>
+        </div>
+        <div class="history-list" id="history"></div>
+        <footer>
+          Criado — Sorteador simples • Salva histórico no navegador
+        </footer>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const saveHistory = h => localStorage.setItem('sorteador_history', JSON.stringify(h));
+    const loadHistory = () => JSON.parse(localStorage.getItem('sorteador_history')||'[]');
+
+    const formatNumber = n => {
+      const fmt = $('format').value;
+      if(fmt === 'padded'){
+        const max = parseInt($('max').value,10)||0;
+        const digits = String(max).length;
+        return String(n).padStart(digits,'0');
+      }
+      return String(n);
+    }
+
+    function generateNumbers(min, max, count, unique){
+      min = Math.ceil(min); max = Math.floor(max);
+      const range = max - min + 1;
+      if(unique && count > range) throw new Error('Intervalo pequeno para a quantidade com números únicos.');
+      const out = [];
+      if(unique){
+        const pool = [];
+        for(let i=min;i<=max;i++) pool.push(i);
+        for(let k=0;k<count;k++){
+          const idx = Math.floor(Math.random()*pool.length);
+          out.push(pool.splice(idx,1)[0]);
+        }
+      } else {
+        for(let i=0;i<count;i++){
+          out.push(Math.floor(Math.random()*(max-min+1))+min);
+        }
+      }
+      return out;
+    }
+
+    function renderNumbers(arr, delay = 500) {
+      const container = $('numbers');
+      container.innerHTML = '';
+      const nodes = arr.map(() => {
+        const div = document.createElement('div');
+        div.className = 'num';
+        div.textContent = '...';
+        return div;
+      });
+      nodes.forEach(n => container.appendChild(n));
+
+      arr.forEach((val, i) => {
+        setTimeout(() => {
+          nodes[i].textContent = formatNumber(val);
+          nodes[i].classList.add('highlight');
+          setTimeout(() => nodes[i].classList.remove('highlight'), 900);
+        }, i * delay);
+      });
+    }
+
+    function renderNumbersSlow(arr, delay = 2000) {
+      const container = $('numbers');
+      container.innerHTML = '';
+      const nodes = arr.map(() => {
+        const div = document.createElement('div');
+        div.className = 'num';
+        div.textContent = '...';
+        return div;
+      });
+      nodes.forEach(n => container.appendChild(n));
+
+      arr.forEach((val, i) => {
+        setTimeout(() => {
+          nodes[i].textContent = '';
+          nodes[i].classList.add('highlight');
+          setTimeout(() => {
+            nodes[i].textContent = formatNumber(val);
+            setTimeout(() => nodes[i].classList.remove('highlight'), 900);
+          }, 700);
+        }, i * delay);
+      });
+    }
+
+    function addToHistory(nums){
+      const hist = loadHistory();
+      hist.unshift({ts: new Date().toISOString(), nums: nums.slice()});
+      if(hist.length>50) hist.pop();
+      saveHistory(hist); renderHistory();
+    }
+
+    function renderHistory(){
+      const list = $('history'); list.innerHTML='';
+      const hist = loadHistory();
+      if(!hist.length){ 
+        list.innerHTML = '<div style="color:var(--muted);font-size:13px">Nenhum sorteio ainda.</div>'; 
+        return 
+      }
+      hist.forEach(h=>{
+        const el = document.createElement('div'); el.className='history-item';
+        const left = document.createElement('div'); left.textContent = (new Date(h.ts)).toLocaleString();
+        const right = document.createElement('div'); right.style.display='flex'; right.style.gap='8px';
+        const nums = document.createElement('div'); nums.textContent = h.nums.map(formatNumber).join(', ');
+        const btn = document.createElement('button'); btn.className='small ghost'; btn.textContent='Copiar';
+        btn.onclick = ()=>{ 
+          navigator.clipboard.writeText(h.nums.map(formatNumber).join(', ')); 
+          btn.textContent='Copiado'; 
+          setTimeout(()=>btn.textContent='Copiar',1200)
+        };
+        right.appendChild(nums); right.appendChild(btn);
+        el.appendChild(left); el.appendChild(right);
+        list.appendChild(el);
+      });
+    }
+
+    // Botão Sortear (0,5s)
+    $('drawBtn').addEventListener('click', ()=>{
+      try{
+        const min = parseInt($('min').value,10);
+        const max = parseInt($('max').value,10);
+        const count = parseInt($('count').value,10);
+        const unique = $('unique').checked;
+        const nums = generateNumbers(min,max,count,unique);
+        renderNumbers(nums, 500); // 0,5s
+        $('timestamp').textContent = new Date().toLocaleString();
+        addToHistory(nums);
+      }catch(e){ alert(e.message) }
+    });
+
+    // Botão Sorteio Devagar (2s)
+    $('slowBtn').addEventListener('click', ()=>{
+      try{
+        const min = parseInt($('min').value,10);
+        const max = parseInt($('max').value,10);
+        const count = parseInt($('count').value,10);
+        const unique = $('unique').checked;
+        const nums = generateNumbers(min,max,count,unique);
+        renderNumbersSlow(nums, 2000); // 2s
+        $('timestamp').textContent = new Date().toLocaleString();
+        addToHistory(nums);
+      }catch(e){ alert(e.message) }
+    });
+
+    // Botão Sortear rápido (instantâneo)
+    $('quickBtn').addEventListener('click', ()=>{
+      try{
+        const min = parseInt($('min').value,10);
+        const max = parseInt($('max').value,10);
+        const count = parseInt($('count').value,10);
+        const unique = $('unique').checked;
+        const nums = generateNumbers(min,max,count,unique);
+
+        const container = $('numbers');
+        container.innerHTML = '';
+        nums.forEach(val => {
+          const div = document.createElement('div');
+          div.className = 'num highlight';
+          div.textContent = formatNumber(val);
+          container.appendChild(div);
+          setTimeout(() => div.classList.remove('highlight'), 900);
+        });
+
+        $('timestamp').textContent = new Date().toLocaleString();
+        addToHistory(nums);
+      }catch(e){ alert(e.message) }
+    });
+
+    $('copyBtn').addEventListener('click', ()=>{
+      const txt = Array.from(document.querySelectorAll('.numbers .num')).map(n=>n.textContent).join(', ');
+      if(!txt) return alert('Nada para copiar');
+      navigator.clipboard.writeText(txt).then(()=>alert('Copiado para a área de transferência'));
+    });
+
+    $('csvBtn').addEventListener('click', ()=>{
+      const hist = loadHistory();
+      if(!hist.length) return alert('Histórico vazio');
+      let csv = 'timestamp,numeros\n';
+      hist.forEach(h=> csv += `${h.ts},"${h.nums.join(' ')}"\n`);
+      const blob = new Blob([csv],{type:'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='sorteios.csv'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    $('clearBtn').addEventListener('click', ()=>{
+      if(!confirm('Limpar histórico?')) return;
+      localStorage.removeItem('sorteador_history'); renderHistory();
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
